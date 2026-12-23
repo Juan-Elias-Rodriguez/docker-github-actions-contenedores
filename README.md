@@ -26,6 +26,10 @@ Los archivos de workflow están dentro de `.github/workflows/` de cada carpeta, 
 
 El repositorio de la pre-entrega 2, con el workflow ejecutado de verdad, está en [docker-publish-ghcr](https://github.com/Juan-Elias-Rodriguez/docker-publish-ghcr).
 
+## Entrega final
+
+Repositorio con la app Node.js 24 + Express, Dockerfile multi-etapa y pipeline lint → test → build → scan (Trivy) → push a GHCR con tags `latest` y SHA corto: [pipeline-docker-ghcr-final](https://github.com/Juan-Elias-Rodriguez/pipeline-docker-ghcr-final).
+
 ## Conceptos practicados
 
 - Builds multi-etapa, imágenes livianas y ejecución sin root.
