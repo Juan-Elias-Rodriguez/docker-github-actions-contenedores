@@ -30,6 +30,10 @@ El repositorio de la pre-entrega 2, con el workflow ejecutado de verdad, está e
 
 Repositorio con la app Node.js 24 + Express, Dockerfile multi-etapa y pipeline lint → test → build → scan (Trivy) → push a GHCR con tags `latest` y SHA corto: [pipeline-docker-ghcr-final](https://github.com/Juan-Elias-Rodriguez/pipeline-docker-ghcr-final). Nota: 94 %.
 
+## Certificado
+
+Certificado de Coderhouse del workshop, emitido el 23 de diciembre de 2026: [`certificado/Certificado-Contenedores-Docker-GitHub-Actions.pdf`](certificado/Certificado-Contenedores-Docker-GitHub-Actions.pdf).
+
 ## Conceptos practicados
 
 - Builds multi-etapa, imágenes livianas y ejecución sin root.
