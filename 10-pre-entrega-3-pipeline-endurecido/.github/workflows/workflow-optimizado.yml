@@ -1,0 +1,119 @@
+# =====================================================================
+# Pipeline endurecido y optimizado: build -> escaneo (Trivy) -> publicación en GHCR
+# Ubicación en el repositorio: .github/workflows/workflow-optimizado.yml
+# =====================================================================
+name: Pipeline endurecido
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:        # permite lanzarlo a mano desde la pestaña Actions
+
+# Trazabilidad: si llega un push nuevo, se cancela la ejecución anterior
+# de la misma rama para no gastar minutos ni publicar una imagen vieja.
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+# Seguridad: permisos mínimos para todo el workflow (todo lo demás, denegado).
+permissions:
+  contents: read
+  packages: write           # necesario solo para publicar en GHCR
+
+jobs:
+  build-scan-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15     # evita jobs colgados; los fallos se ven rápido
+    steps:
+      # El runner arranca vacío: checkout trae el código y el Dockerfile.
+      - name: 1. Checkout del repositorio
+        uses: actions/checkout@v4
+
+      # EFICIENCIA / SECRETOS: Buildx activa BuildKit, que permite usar la caché
+      # externa (type=gha) y montar secretos de build (--mount=type=secret).
+      - name: 2. Configurar Docker Buildx (BuildKit)
+        uses: docker/setup-buildx-action@v3
+
+      # Autenticación con el token automático: no hay contraseñas en el YAML.
+      - name: 3. Login en GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # GHCR exige nombres de imagen en minúsculas: se normaliza una vez y se
+      # reutiliza en todos los pasos (evita "invalid reference format").
+      - name: 4. Normalizar el nombre de la imagen
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      # EFICIENCIA: construye la imagen SIN publicarla (load: true) para poder
+      # escanearla antes. cache-from/cache-to reutilizan las capas entre
+      # ejecuciones (mode=max guarda también las capas intermedias).
+      # SECRETOS: se pasan con la opción 'secrets' de BuildKit, no con ARG ni
+      # con valores en texto plano. En el Dockerfile se leen de
+      # /run/secrets/APP_LICENSE_KEY y no quedan en ninguna capa de la imagen.
+      - name: 5. Construir la imagen (sin publicar)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          load: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          secrets: |
+            "APP_LICENSE_KEY=${{ secrets.MY_GITHUB_SECRET }}"
+
+      # SEGURIDAD (aviso): informa vulnerabilidades de todas las severidades en
+      # la tabla del log, pero no bloquea (exit-code 0).
+      - name: 6. Escaneo Trivy - informe (no bloquea)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+          format: table
+          severity: UNKNOWN,LOW,MEDIUM,HIGH
+          ignore-unfixed: true
+          exit-code: '0'
+
+      # SEGURIDAD (control): si hay una vulnerabilidad CRÍTICA con parche
+      # disponible, el job falla aquí y la imagen NO se publica (fallo temprano).
+      - name: 7. Escaneo Trivy - puerta de calidad (bloquea si hay CRITICAL)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      # Solo llega aquí si el escaneo pasó. Las capas salen de la caché del
+      # paso 5, por lo que este build es casi instantáneo.
+      # TRAZABILIDAD: etiqueta 'latest' + etiqueta inmutable con el SHA del commit.
+      - name: 8. Publicar en GHCR (solo si el escaneo pasó)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          secrets: |
+            "APP_LICENSE_KEY=${{ secrets.MY_GITHUB_SECRET }}"
+
+      # TRAZABILIDAD: resumen visible en la página del run con la imagen y el commit.
+      - name: 9. Resumen del run
+        run: |
+          {
+            echo "### Imagen publicada"
+            echo "- Imagen: \`${IMAGE}:${GITHUB_SHA}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+# ---------------------------------------------------------------------
+# Para investigar un fallo rápido desde la terminal:
+#   gh run list --workflow workflow-optimizado.yml
+#   gh run view <id> --log-failed
+# ---------------------------------------------------------------------

@@ -1,0 +1,67 @@
+# Workflow: construir la imagen Docker y publicarla automáticamente en GHCR
+# Ubicación: .github/workflows/docker-publish.yml
+name: Docker Publish
+
+# Se ejecuta en cada push a la rama main
+on:
+  push:
+    branches: [ "main" ]
+
+# Permisos mínimos para el GITHUB_TOKEN:
+#  - contents: read   -> leer el código (checkout)
+#  - packages: write  -> publicar la imagen en GitHub Container Registry
+# Sin packages: write el push falla con 403 Forbidden.
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      # Trae el código y el Dockerfile al runner
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # GHCR exige nombres de imagen en minúsculas (el usuario de GitHub tiene
+      # mayúsculas), por eso se fuerza a minúsculas y se guarda en IMAGE_NAME.
+      - name: Nombre de la imagen en minúsculas
+        run: echo "IMAGE_NAME=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      # Configura Buildx, el motor de build de Docker
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Autenticación en ghcr.io con el token automático (sin contraseñas en el YAML)
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Genera los tags y las labels de la imagen:
+      #  - type=ref,event=branch -> main
+      #  - type=sha              -> sha-<commit>, para trazabilidad
+      #  - type=raw latest       -> solo en la rama por defecto
+      - name: Extract metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # Construye con el Dockerfile multi-etapa del repositorio y publica la imagen
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

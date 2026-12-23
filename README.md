@@ -16,6 +16,16 @@ Los archivos de workflow están dentro de `.github/workflows/` de cada carpeta, 
 | 6 | Optimización de la caché de capas del Dockerfile | [`06-cache-de-capas`](06-cache-de-capas) | 97 % |
 | 7 | Pipeline completo: job `validate` (lint y tests) y job `publish` con `needs` | [`07-pipeline-validate-publish`](07-pipeline-validate-publish) | 97 % |
 
+## Pre-entregas
+
+| # | Tema | Carpeta | Nota |
+|---|------|---------|------|
+| 1 | Dockerfile base y entorno local validado (build, run, `docker ps`, respuesta en el navegador y logs) | [`08-pre-entrega-1-dockerfile-base`](08-pre-entrega-1-dockerfile-base) | 95 % |
+| 2 | Build y publicación automática en GHCR (workflow real, ejecución verde e imagen con tags `latest`, `main` y SHA) | [`09-pre-entrega-2-publicacion-ghcr`](09-pre-entrega-2-publicacion-ghcr) | 90 % |
+| 3 | Pipeline endurecido y optimizado (Trivy, secretos, caché y permisos de Node 24), probado en local | [`10-pre-entrega-3-pipeline-endurecido`](10-pre-entrega-3-pipeline-endurecido) | 99 % |
+
+El repositorio de la pre-entrega 2, con el workflow ejecutado de verdad, está en [docker-publish-ghcr](https://github.com/Juan-Elias-Rodriguez/docker-publish-ghcr).
+
 ## Conceptos practicados
 
 - Builds multi-etapa, imágenes livianas y ejecución sin root.
@@ -33,4 +43,4 @@ Los archivos de workflow están dentro de `.github/workflows/` de cada carpeta, 
 
 ## Uso de IA
 
-Estos ejercicios se resolvieron con ayuda de Claude (Anthropic) y se revisaron antes de entregar. Cada solución fue evaluada por el sistema de corrección del curso; las notas de la tabla son las que se obtuvieron.
+Estos ejercicios se resolvieron con ayuda de Claude (Anthropic) y se revisaron antes de entregar. Cada solución y pre-entrega fue evaluada por el sistema de corrección del curso; las notas de la tabla son las que se obtuvieron.
