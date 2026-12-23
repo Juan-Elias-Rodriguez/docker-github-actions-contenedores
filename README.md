@@ -28,7 +28,7 @@ El repositorio de la pre-entrega 2, con el workflow ejecutado de verdad, está e
 
 ## Entrega final
 
-Repositorio con la app Node.js 24 + Express, Dockerfile multi-etapa y pipeline lint → test → build → scan (Trivy) → push a GHCR con tags `latest` y SHA corto: [pipeline-docker-ghcr-final](https://github.com/Juan-Elias-Rodriguez/pipeline-docker-ghcr-final).
+Repositorio con la app Node.js 24 + Express, Dockerfile multi-etapa y pipeline lint → test → build → scan (Trivy) → push a GHCR con tags `latest` y SHA corto: [pipeline-docker-ghcr-final](https://github.com/Juan-Elias-Rodriguez/pipeline-docker-ghcr-final). Nota: 94 %.
 
 ## Conceptos practicados
 
