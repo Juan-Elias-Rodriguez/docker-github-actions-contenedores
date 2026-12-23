@@ -1,0 +1,43 @@
+# =====================================================================
+# Workflow de GitHub Actions: CI/CD Pipeline
+# Ubicación en el repositorio: .github/workflows/<nombre>.yml
+# =====================================================================
+name: CI/CD Pipeline
+
+# Evento que dispara el workflow: cada push a la rama main
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    # Permisos mínimos para el job (principio de mínimo privilegio):
+    #  - contents: read   -> solo leer el código del repositorio (checkout)
+    #  - packages: write  -> escribir (publicar) el paquete en GHCR
+    # Cualquier otro permiso queda denegado.
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      # El runner arranca vacío: checkout trae el código del repositorio
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Autenticación en GitHub Container Registry con docker/login-action@v3
+      #  1. registry: ghcr.io
+      #  2. username: el usuario que dispara el workflow (github.actor)
+      #  3. password: el token automático de GitHub (secrets.GITHUB_TOKEN).
+      #     No se escribe ninguna contraseña en el YAML: GitHub genera este
+      #     token en cada ejecución y sus permisos son los del bloque
+      #     "permissions" de arriba (por eso packages: write es necesario).
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push (Placeholder)
+        run: echo "Listo para la siguiente fase"
