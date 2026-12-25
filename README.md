@@ -32,7 +32,7 @@ Repositorio con la app Node.js 24 + Express, Dockerfile multi-etapa y pipeline l
 
 ## Certificado
 
-Certificado de Coderhouse del workshop, emitido el 23 de diciembre de 2026: [`certificado/Certificado-Contenedores-Docker-GitHub-Actions.pdf`](certificado/Certificado-Contenedores-Docker-GitHub-Actions.pdf).
+Certificado de Coderhouse del workshop, emitido en 2026: [`certificado/Certificado-Contenedores-Docker-GitHub-Actions.pdf`](certificado/Certificado-Contenedores-Docker-GitHub-Actions.pdf).
 
 ## Conceptos practicados
 
